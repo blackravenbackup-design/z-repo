@@ -1,0 +1,49 @@
+name: Build Z Repo (Beta v1)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Prepare Z Repo output
+        run: |
+          rm -rf repo-output
+          mkdir -p repo-output/apk repo-output/icon
+          cp app/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v1.apk
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
+          cat << 'EOF' > repo-output/index.min.json
+          [{"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v1.apk","lang":"en","code":1,"version":"1.0-beta.1","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]}]
+          EOF
+
+      - name: Publish to repo branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./repo-output
+          publish_branch: repo
+          keep_files: false
+          force_orphan: true
