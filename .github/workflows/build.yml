@@ -36,7 +36,7 @@ jobs:
           cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v8.apk
           cp reanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.reanime-beta-v8.apk
           cp anikoto/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anikoto-beta-v8.apk
-          cp circleftp/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.circleftp-beta-v8.apk
+          cp circleftp/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.circleftp-beta-v9.apk
           cp anipm/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
           cp reanime/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.reanime.png
           cp anikoto/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anikoto.png
@@ -46,7 +46,7 @@ jobs:
             {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v8.apk","lang":"en","code":8,"version":"1.0-beta.8","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
             {"name":"Z Repo: ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.reanime","apk":"zrepo-en.reanime-beta-v8.apk","lang":"en","code":8,"version":"1.0-beta.8","nsfw":0,"sources":[{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]},
             {"name":"Z Repo: AniKoto","pkg":"eu.kanade.tachiyomi.animeextension.en.anikoto","apk":"zrepo-en.anikoto-beta-v8.apk","lang":"en","code":8,"version":"1.0-beta.8","nsfw":0,"sources":[{"name":"AniKoto","lang":"en","id":"anikoto","baseUrl":"https://anikototv.bz"}]},
-            {"name":"Z Repo: CircleFTP","pkg":"eu.kanade.tachiyomi.animeextension.en.circleftp","apk":"zrepo-en.circleftp-beta-v8.apk","lang":"en","code":8,"version":"1.0-beta.8","nsfw":0,"sources":[{"name":"CircleFTP","lang":"en","id":"circleftp","baseUrl":"http://new.circleftp.net"}]}
+            {"name":"Z Repo: CircleFTP","pkg":"eu.kanade.tachiyomi.animeextension.en.circleftp","apk":"zrepo-en.circleftp-beta-v9.apk","lang":"en","code":9,"version":"1.0-beta.9","nsfw":0,"sources":[{"name":"CircleFTP","lang":"en","id":"circleftp","baseUrl":"http://new.circleftp.net"}]}
           ]
           EOF
 
