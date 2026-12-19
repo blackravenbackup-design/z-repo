@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.animeextension.en.anikoto
 
-import android.util.Base64
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
@@ -23,6 +22,7 @@ import okhttp3.Response
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import java.net.URLEncoder
+import java.util.Base64
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -342,7 +342,7 @@ class AniKoto : AnimeHttpSource() {
             val plain = runCatching {
                 var b64 = enc.replace('-', '+').replace('_', '/')
                 while (b64.length % 4 != 0) b64 += "="
-                val cipherBytes = Base64.decode(b64, Base64.DEFAULT)
+                val cipherBytes = Base64.getDecoder().decode(b64)
                 val keyBytes = ByteArray(32).also {
                     val sb = keySeed.toByteArray(Charsets.UTF_8)
                     System.arraycopy(sb, 0, it, 0, minOf(32, sb.size))

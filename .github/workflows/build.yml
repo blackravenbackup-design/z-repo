@@ -35,7 +35,7 @@ jobs:
           mkdir -p repo-output/apk repo-output/icon
           cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v5.apk
           cp reanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.reanime-beta-v5.apk
-          cp anikoto/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anikoto-beta-v6.apk
+          cp anikoto/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anikoto-beta-v7.apk
           cp anipm/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
           cp reanime/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.reanime.png
           cp anikoto/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anikoto.png
@@ -43,7 +43,7 @@ jobs:
           [
             {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v5.apk","lang":"en","code":5,"version":"1.0-beta.5","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
             {"name":"Z Repo: ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.reanime","apk":"zrepo-en.reanime-beta-v5.apk","lang":"en","code":5,"version":"1.0-beta.5","nsfw":0,"sources":[{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]},
-            {"name":"Z Repo: AniKoto","pkg":"eu.kanade.tachiyomi.animeextension.en.anikoto","apk":"zrepo-en.anikoto-beta-v6.apk","lang":"en","code":6,"version":"1.0-beta.6","nsfw":0,"sources":[{"name":"AniKoto","lang":"en","id":"anikoto","baseUrl":"https://anikototv.bz"}]}
+            {"name":"Z Repo: AniKoto","pkg":"eu.kanade.tachiyomi.animeextension.en.anikoto","apk":"zrepo-en.anikoto-beta-v7.apk","lang":"en","code":7,"version":"1.0-beta.7","nsfw":0,"sources":[{"name":"AniKoto","lang":"en","id":"anikoto","baseUrl":"https://anikototv.bz"}]}
           ]
           EOF
 
