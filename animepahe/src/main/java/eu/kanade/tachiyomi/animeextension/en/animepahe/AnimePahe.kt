@@ -82,6 +82,10 @@ class AnimePahe : AnimeHttpSource() {
         return AnimesPage(list, hasNext)
     }
 
+    override fun latestUpdatesRequest(page: Int): Request = popularAnimeRequest(page)
+
+    override fun latestUpdatesParse(response: Response): AnimesPage = popularAnimeParse(response)
+
     // =============================== Search ===============================
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
