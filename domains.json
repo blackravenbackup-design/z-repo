@@ -13,5 +13,8 @@
   "anikoto": [
     "https://anikototv.bz",
     "https://anikototv.to"
+  ],
+  "circleftp": [
+    "http://new.circleftp.net:5000/api"
   ]
 }
