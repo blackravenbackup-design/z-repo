@@ -119,10 +119,13 @@ class AniKoto : AnimeHttpSource() {
     override fun searchAnimeParse(response: Response): AnimesPage = popularAnimeParse(response)
 
     private fun Element.toSAnime(): SAnime? {
-        val linkEl = selectFirst("a.name, .name a, a[href*='/watch/']") ?: return null
-        val href = linkEl.attr("href").takeIf { it.isNotBlank() } ?: return null
-        val titleText = linkEl.text().trim().ifBlank { return null }
-        val img = selectFirst("img")?.let { it.attr("data-src").ifBlank { it.attr("src") } }
+        val linkEl = selectFirst("a.name.d-title, a.d-title, a[title]")
+            ?: selectFirst("a[href*='/watch/']")
+            ?: return null
+        val href = linkEl.attr("href").ifBlank { selectFirst("div.poster a, a")?.attr("href").orEmpty() }
+            .takeIf { it.isNotBlank() } ?: return null
+        val titleText = linkEl.text().trim().ifBlank { linkEl.attr("title").trim() }.ifBlank { return null }
+        val img = selectFirst("div.poster img, img")?.let { it.attr("data-src").ifBlank { it.attr("src") } }
         return SAnime.create().apply {
             title = titleText
             url = if (href.startsWith("http")) href.removePrefix(baseUrl) else href
@@ -235,7 +238,7 @@ class AniKoto : AnimeHttpSource() {
                     ).execute().use { res ->
                         if (res.isSuccessful) res.body?.string().orEmpty() else ""
                     }
-                    var embedUrl = jsonStringField(serverJson, "url") ?: return@supplyAsync emptyList<Video>()
+                    var embedUrl = jsonResultUrl(serverJson) ?: return@supplyAsync emptyList<Video>()
                     if (embedUrl.startsWith("//")) embedUrl = "https:$embedUrl"
                     else if (embedUrl.startsWith("/")) embedUrl = "$baseUrl$embedUrl"
 
@@ -430,6 +433,17 @@ class AniKoto : AnimeHttpSource() {
         return runCatching {
             val obj = json.parseToJsonElement(raw).jsonObject
             obj[field]?.jsonPrimitive?.contentOrNull
+        }.getOrNull()
+    }
+
+    private fun jsonResultUrl(raw: String): String? {
+        return runCatching {
+            val obj = json.parseToJsonElement(raw).jsonObject
+            val res = obj["result"]
+            when (res) {
+                is JsonObject -> res["url"]?.jsonPrimitive?.contentOrNull
+                else -> res?.jsonPrimitive?.contentOrNull
+            } ?: obj["url"]?.jsonPrimitive?.contentOrNull
         }.getOrNull()
     }
 
