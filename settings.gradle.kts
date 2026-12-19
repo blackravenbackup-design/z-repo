@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "z-repo"
-include(":anipm", ":reanime", ":animepahe")
+include(":anipm", ":reanime", ":anikoto")

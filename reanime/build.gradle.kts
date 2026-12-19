@@ -12,8 +12,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.animeextension.en.reanime"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0-beta.4"
+        versionCode = 5
+        versionName = "1.0-beta.5"
 
         manifestPlaceholders += mapOf(
             "appName" to "Z Repo: ReAnime",

@@ -5,19 +5,19 @@ plugins {
 }
 
 android {
-    namespace = "eu.kanade.tachiyomi.animeextension.en.animepahe"
+    namespace = "eu.kanade.tachiyomi.animeextension.en.anikoto"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "eu.kanade.tachiyomi.animeextension.en.animepahe"
+        applicationId = "eu.kanade.tachiyomi.animeextension.en.anikoto"
         minSdk = 21
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0-beta.4"
+        versionCode = 5
+        versionName = "1.0-beta.5"
 
         manifestPlaceholders += mapOf(
-            "appName" to "Z Repo: AnimePahe",
-            "extClass" to ".AnimePahe",
+            "appName" to "Z Repo: AniKoto",
+            "extClass" to ".AniKoto",
             "nsfw" to "0",
         )
     }

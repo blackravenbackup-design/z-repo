@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.en.animepahe
+package eu.kanade.tachiyomi.animeextension.en.anikoto
 
 import eu.kanade.tachiyomi.network.GET
 import kotlinx.serialization.Serializable
@@ -8,19 +8,14 @@ import java.util.concurrent.TimeUnit
 
 @Serializable
 data class DomainsConfigDto(
-    val animepahe: List<String> = emptyList(),
+    val anikoto: List<String> = emptyList(),
 )
 
 object DomainResolver {
     private const val DOMAINS_URL =
         "https://raw.githubusercontent.com/blackravenbackup-design/z-repo/main/domains.json"
 
-    private val defaultDomains = listOf(
-        "https://animepahe.pw",
-        "https://animepahe.com",
-        "https://animepahe.org",
-        "https://animepahe.si",
-    )
+    private val defaultDomains = listOf("https://anikototv.bz", "https://anikototv.to")
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -47,7 +42,7 @@ object DomainResolver {
             quickClient.newCall(GET(DOMAINS_URL)).execute().use { res ->
                 if (!res.isSuccessful) return@use
                 val cfg = json.decodeFromString<DomainsConfigDto>(res.body?.string().orEmpty())
-                val clean = cfg.animepahe.map { it.trim().removeSuffix("/") }.filter { it.startsWith("http") }
+                val clean = cfg.anikoto.map { it.trim().removeSuffix("/") }.filter { it.startsWith("http") }
                 if (clean.isNotEmpty()) {
                     currentUrl = clean.first()
                 }
@@ -55,5 +50,5 @@ object DomainResolver {
         }
     }
 
-    fun animepaheUrl(): String = currentUrl
+    fun anikotoUrl(): String = currentUrl
 }
