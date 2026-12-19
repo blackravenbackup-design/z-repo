@@ -1,4 +1,4 @@
-package eu.kanade.tachiyomi.animeextension.en.anipm
+package eu.kanade.tachiyomi.animeextension.en.reanime
 
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.GET
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -319,9 +320,9 @@ class ReAnime : AnimeHttpSource() {
 
     @Serializable
     data class ReSearchItem(
-        val animeId: String? = null,
+        @SerialName("anime_id") val animeId: String? = null,
         val title: ReTitle? = null,
-        val coverImage: ReCover? = null,
+        @SerialName("cover_image") val coverImage: ReCover? = null,
     )
 
     @Serializable
@@ -337,7 +338,7 @@ class ReAnime : AnimeHttpSource() {
 
     @Serializable
     data class ReCover(
-        val extraLarge: String? = null,
+        @SerialName("extra_large") val extraLarge: String? = null,
         val large: String? = null,
         val medium: String? = null,
     ) {
@@ -346,14 +347,14 @@ class ReAnime : AnimeHttpSource() {
 
     @Serializable
     data class ReAnimeDetail(
-        val anilistId: Int? = null,
-        val themoviedbId: Int? = null,
+        @SerialName("anilist_id") val anilistId: Int? = null,
+        @SerialName("themoviedb_id") val themoviedbId: Int? = null,
         val title: ReTitle? = null,
-        val coverImage: ReCover? = null,
+        @SerialName("cover_image") val coverImage: ReCover? = null,
         val description: String? = null,
         val status: String? = null,
         val genres: List<String>? = null,
-        val externalSeasons: ReExternalSeasons? = null,
+        @SerialName("external_seasons") val externalSeasons: ReExternalSeasons? = null,
     )
 
     @Serializable
@@ -364,7 +365,7 @@ class ReAnime : AnimeHttpSource() {
 
     @Serializable
     data class ReEpisodeEntry(
-        val episodeNumber: Int? = null,
+        @SerialName("episode_number") val episodeNumber: Int? = null,
         val title: String? = null,
         val aired: String? = null,
         val subbed: Boolean? = null,

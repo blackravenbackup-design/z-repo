@@ -5,19 +5,19 @@ plugins {
 }
 
 android {
-    namespace = "eu.kanade.tachiyomi.animeextension.en.anipm"
+    namespace = "eu.kanade.tachiyomi.animeextension.en.reanime"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "eu.kanade.tachiyomi.animeextension.en.anipm"
+        applicationId = "eu.kanade.tachiyomi.animeextension.en.reanime"
         minSdk = 21
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0-beta.2"
+        versionCode = 3
+        versionName = "1.0-beta.3"
 
         manifestPlaceholders += mapOf(
-            "appName" to "Z Repo: AniPM",
-            "extClass" to ".AniPMFactory",
+            "appName" to "Z Repo: ReAnime",
+            "extClass" to ".ReAnime",
             "nsfw" to "0",
         )
     }

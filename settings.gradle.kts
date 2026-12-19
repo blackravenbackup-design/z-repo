@@ -11,9 +11,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://jitpack.io") }
+        maven(url = "https://jitpack.io")
     }
 }
 
-rootProject.name = "aniyomi-anipm"
-include(":app")
+rootProject.name = "z-repo"
+include(":anipm", ":reanime")

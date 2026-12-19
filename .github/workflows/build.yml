@@ -1,4 +1,4 @@
-name: Build Z Repo (Beta v1)
+name: Build Z Repo (Beta v3)
 
 on:
   push:
@@ -26,17 +26,22 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build Debug APKs
+        run: gradle :anipm:assembleDebug :reanime:assembleDebug --stacktrace
 
       - name: Prepare Z Repo output
         run: |
           rm -rf repo-output
           mkdir -p repo-output/apk repo-output/icon
-          cp app/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v1.apk
-          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
+          cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v3.apk
+          cp reanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.reanime-beta-v3.apk
+          cp anipm/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
+          cp reanime/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.reanime.png
           cat << 'EOF' > repo-output/index.min.json
-          [{"name":"Z Repo: AniPM & ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v1.apk","lang":"en","code":2,"version":"1.0-beta.2","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"},{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]}]
+          [
+            {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v3.apk","lang":"en","code":3,"version":"1.0-beta.3","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
+            {"name":"Z Repo: ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.reanime","apk":"zrepo-en.reanime-beta-v3.apk","lang":"en","code":3,"version":"1.0-beta.3","nsfw":0,"sources":[{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]}
+          ]
           EOF
 
       - name: Publish to repo branch

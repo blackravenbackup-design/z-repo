@@ -440,6 +440,7 @@ class AniPM : AnimeHttpSource() {
     // ============================== Filters ===============================
 
     override fun getFilterList(): AnimeFilterList {
+        ensureFacetsLoaded()
         val facets = cachedFacets
         val genreList = facets?.genres?.mapNotNull { it.name.takeIf(String::isNotBlank) }.orEmpty()
             .ifEmpty {
