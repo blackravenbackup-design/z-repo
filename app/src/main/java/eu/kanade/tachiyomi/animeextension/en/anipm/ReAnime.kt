@@ -288,8 +288,8 @@ class ReAnime : AnimeHttpSource() {
         "Sort",
         arrayOf("Popular", "Trending", "Top Rated", "Newest"),
     ) {
-        private val values = arrayOf("popularity_desc", "trending_desc", "score_desc", "newest")
-        fun selectedValue(): String = values[state]
+        private val sortValues = arrayOf("popularity_desc", "trending_desc", "score_desc", "newest")
+        fun selectedValue(): String = sortValues[state]
     }
 
     // ============================== Helpers ===============================
