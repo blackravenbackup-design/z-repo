@@ -12,12 +12,12 @@ android {
         applicationId = "eu.kanade.tachiyomi.animeextension.en.anipm"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0-beta.1"
+        versionCode = 2
+        versionName = "1.0-beta.2"
 
         manifestPlaceholders += mapOf(
             "appName" to "Z Repo: AniPM",
-            "extClass" to ".AniPM",
+            "extClass" to ".AniPMFactory",
             "nsfw" to "0",
         )
     }

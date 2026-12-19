@@ -36,7 +36,7 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v1.apk
           cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
           cat << 'EOF' > repo-output/index.min.json
-          [{"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v1.apk","lang":"en","code":1,"version":"1.0-beta.1","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]}]
+          [{"name":"Z Repo: AniPM & ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v1.apk","lang":"en","code":2,"version":"1.0-beta.2","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"},{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]}]
           EOF
 
       - name: Publish to repo branch

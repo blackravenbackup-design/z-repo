@@ -25,7 +25,8 @@ class AniPM : AnimeHttpSource() {
 
     override val name = "AniPM"
 
-    override val baseUrl = "https://anipm.pk"
+    override val baseUrl: String
+        get() = DomainResolver.anipmUrl()
 
     override val lang = "en"
 
@@ -57,6 +58,7 @@ class AniPM : AnimeHttpSource() {
     private var cachedFacets: FacetsDto? = null
 
     private fun ensureFacetsLoaded() {
+        DomainResolver.ensureLoaded()
         if (cachedFacets != null) return
         runCatching {
             val req = GET("$baseUrl/api/anime/facets", headers)
