@@ -1,4 +1,4 @@
-name: Build Z Repo (Beta v3)
+name: Build Z Repo (Beta v4)
 
 on:
   push:
@@ -27,20 +27,23 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build Debug APKs
-        run: gradle :anipm:assembleDebug :reanime:assembleDebug --stacktrace
+        run: gradle :anipm:assembleDebug :reanime:assembleDebug :animepahe:assembleDebug --stacktrace
 
       - name: Prepare Z Repo output
         run: |
           rm -rf repo-output
           mkdir -p repo-output/apk repo-output/icon
-          cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v3.apk
-          cp reanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.reanime-beta-v3.apk
+          cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v4.apk
+          cp reanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.reanime-beta-v4.apk
+          cp animepahe/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.animepahe-beta-v4.apk
           cp anipm/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.anipm.png
           cp reanime/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.reanime.png
+          cp animepahe/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.animepahe.png
           cat << 'EOF' > repo-output/index.min.json
           [
-            {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v3.apk","lang":"en","code":3,"version":"1.0-beta.3","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
-            {"name":"Z Repo: ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.reanime","apk":"zrepo-en.reanime-beta-v3.apk","lang":"en","code":3,"version":"1.0-beta.3","nsfw":0,"sources":[{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]}
+            {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v4.apk","lang":"en","code":4,"version":"1.0-beta.4","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
+            {"name":"Z Repo: ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.reanime","apk":"zrepo-en.reanime-beta-v4.apk","lang":"en","code":4,"version":"1.0-beta.4","nsfw":0,"sources":[{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]},
+            {"name":"Z Repo: AnimePahe","pkg":"eu.kanade.tachiyomi.animeextension.en.animepahe","apk":"zrepo-en.animepahe-beta-v4.apk","lang":"en","code":4,"version":"1.0-beta.4","nsfw":0,"sources":[{"name":"AnimePahe","lang":"en","id":"animepahe","baseUrl":"https://animepahe.pw"}]}
           ]
           EOF
 
