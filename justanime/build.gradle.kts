@@ -12,8 +12,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.animeextension.en.justanime"
         minSdk = 21
         targetSdk = 34
-        versionCode = 15
-        versionName = "1.0-beta.15"
+        versionCode = 16
+        versionName = "1.0-beta.16"
 
         manifestPlaceholders += mapOf(
             "appName" to "Z Repo: JustAnime",

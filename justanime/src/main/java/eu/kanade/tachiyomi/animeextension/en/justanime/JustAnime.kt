@@ -173,7 +173,12 @@ class JustAnime : AnimeHttpSource() {
             else -> SAnime.UNKNOWN
         }
 
+        val id = data["id"]?.jsonPrimitive?.contentOrNull
+            ?: Regex("""/anime/(\d+)""").find(response.request.url.toString())?.groupValues?.getOrNull(1)
+            ?: ""
+
         return SAnime.create().apply {
+            url = id
             this.title = title
             thumbnail_url = data["coverImage"]?.jsonPrimitive?.contentOrNull
             description = cleanDesc
@@ -186,7 +191,8 @@ class JustAnime : AnimeHttpSource() {
 
     override fun episodeListRequest(anime: SAnime): Request {
         DomainResolver.ensureLoaded()
-        return GET("$apiBase/anime/${anime.url}/episodes?page=1", headers)
+        val animeId = Regex("""(\d+)""").find(anime.url)?.groupValues?.getOrNull(1) ?: anime.url.trim('/')
+        return GET("$apiBase/anime/$animeId/episodes?page=1", headers)
     }
 
     override fun episodeListParse(response: Response): List<SEpisode> {
