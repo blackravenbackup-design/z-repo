@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.GET
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
@@ -151,36 +152,48 @@ class JustAnime : AnimeHttpSource() {
 
     override fun animeDetailsRequest(anime: SAnime): Request {
         DomainResolver.ensureLoaded()
-        return GET("$apiBase/anime/${anime.url}", headers)
+        val animeId = Regex("""(\d+)""").find(anime.url)?.groupValues?.getOrNull(1) ?: anime.url.trim('/')
+        return GET("$apiBase/anime/$animeId", headers)
     }
 
     override fun animeDetailsParse(response: Response): SAnime {
         val root = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
         val data = root["data"]?.jsonObject ?: root
         val titleObj = data["title"]?.jsonObject
-        val title = titleObj?.get("english")?.jsonPrimitive?.contentOrNull
-            ?: titleObj?.get("romaji")?.jsonPrimitive?.contentOrNull
+        val title = (titleObj?.get("english") as? JsonPrimitive)?.contentOrNull
+            ?: (titleObj?.get("romaji") as? JsonPrimitive)?.contentOrNull
             ?: "Unknown"
 
-        val rawDesc = data["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val rawDesc = (data["description"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         val cleanDesc = if (rawDesc.isNotBlank()) Jsoup.parse(rawDesc).text() else ""
-        val genresList = data["genres"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+        val genresList = runCatching {
+            data["genres"]?.jsonArray?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+        }.getOrDefault(emptyList())
 
-        val statusStr = data["status"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val coverEl = data["coverImage"]
+        val coverUrl = when (coverEl) {
+            is JsonPrimitive -> coverEl.contentOrNull
+            is JsonObject -> (coverEl["extraLarge"] as? JsonPrimitive)?.contentOrNull
+                ?: (coverEl["large"] as? JsonPrimitive)?.contentOrNull
+                ?: (coverEl["medium"] as? JsonPrimitive)?.contentOrNull
+            else -> null
+        }
+
+        val statusStr = (data["status"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         val parsedStatus = when (statusStr.uppercase()) {
             "RELEASING" -> SAnime.ONGOING
             "FINISHED" -> SAnime.COMPLETED
             else -> SAnime.UNKNOWN
         }
 
-        val id = data["id"]?.jsonPrimitive?.contentOrNull
+        val id = (data["id"] as? JsonPrimitive)?.contentOrNull
             ?: Regex("""/anime/(\d+)""").find(response.request.url.toString())?.groupValues?.getOrNull(1)
             ?: ""
 
         return SAnime.create().apply {
             url = id
             this.title = title
-            thumbnail_url = data["coverImage"]?.jsonPrimitive?.contentOrNull
+            thumbnail_url = coverUrl
             description = cleanDesc
             genre = genresList.joinToString(", ")
             status = parsedStatus
