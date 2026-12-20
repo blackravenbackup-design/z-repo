@@ -115,7 +115,7 @@ class JustAnime : AnimeHttpSource() {
             .addQueryParameter("page", page.toString())
 
         if (query.isNotBlank()) {
-            builder.addQueryParameter("q", query.trim())
+            builder.addQueryParameter("query", query.trim())
         }
 
         val selectedGenres = mutableListOf<String>()
