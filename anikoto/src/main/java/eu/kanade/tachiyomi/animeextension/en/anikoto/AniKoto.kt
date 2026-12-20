@@ -327,18 +327,8 @@ class AniKoto : AnimeHttpSource() {
     private fun decryptMegaPlay(enc: String, base: String): String? {
         val fallbackKey = "i?LMTAx0Q6,:}50U"
         val fallbackIv = "W0;27ToaUpl_P%'c"
-        val dynamic = runCatching {
-            fastClient.newCall(GET("$base/lib/newclient.min.js")).execute().use { res ->
-                if (!res.isSuccessful) return@use null
-                val js = res.body?.string().orEmpty()
-                Regex("""[A-Za-z]\w*="([^"]{16})",[A-Za-z]\w*="([^"]{16})"""").find(js)?.let {
-                    it.groupValues[1] to it.groupValues[2]
-                }
-            }
-        }.getOrNull()
 
-        val candidates = listOfNotNull(dynamic, fallbackKey to fallbackIv)
-        for ((keySeed, ivSeed) in candidates) {
+        fun tryDecrypt(keySeed: String, ivSeed: String): String? {
             val plain = runCatching {
                 var b64 = enc.replace('-', '+').replace('_', '/')
                 while (b64.length % 4 != 0) b64 += "="
@@ -354,10 +344,24 @@ class AniKoto : AnimeHttpSource() {
                 val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
                 cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), IvParameterSpec(ivBytes))
                 String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
-            }.getOrNull() ?: continue
-            Regex(""""file"\s*:\s*"([^"]+)"""").find(plain)?.groupValues?.getOrNull(1)?.let { return it }
+            }.getOrNull() ?: return null
+            return Regex(""""file"\s*:\s*"([^"]+)"""").find(plain)?.groupValues?.getOrNull(1)
         }
-        return null
+
+        // Try known key first (0ms) before fetching newclient.min.js
+        tryDecrypt(fallbackKey, fallbackIv)?.let { return it }
+
+        val dynamic = runCatching {
+            fastClient.newCall(GET("$base/lib/newclient.min.js")).execute().use { res ->
+                if (!res.isSuccessful) return@use null
+                val js = res.body?.string().orEmpty()
+                Regex("""[A-Za-z]\w*="([^"]{16})",[A-Za-z]\w*="([^"]{16})"""").find(js)?.let {
+                    it.groupValues[1] to it.groupValues[2]
+                }
+            }
+        }.getOrNull() ?: return null
+
+        return tryDecrypt(dynamic.first, dynamic.second)
     }
 
     private fun parseSubtitles(root: JsonObject): List<Track> {
@@ -388,6 +392,14 @@ class AniKoto : AnimeHttpSource() {
 
         if (!playlistText.contains("#EXT-X-STREAM-INF")) {
             return listOf(Video(masterUrl, "$serverLabel - Auto", masterUrl, headers = videoHeaders, subtitleTracks = tracks))
+        }
+
+        if (playlistText.contains("#EXT-X-MEDIA:TYPE=AUDIO")) {
+            val maxH = Regex("""RESOLUTION=\d+x(\d+)""").findAll(playlistText)
+                .mapNotNull { it.groupValues[1].toIntOrNull() }
+                .maxOrNull()
+            val qLabel = if (maxH != null && maxH > 0) "${maxH}p" else "Auto"
+            return listOf(Video(masterUrl, "$serverLabel - $qLabel", masterUrl, headers = videoHeaders, subtitleTracks = tracks))
         }
 
         val baseHttp = masterUrl.toHttpUrl()

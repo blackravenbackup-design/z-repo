@@ -12,8 +12,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.animeextension.en.anikoto"
         minSdk = 21
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.0-beta.7"
+        versionCode = 12
+        versionName = "1.0-beta.12"
 
         manifestPlaceholders += mapOf(
             "appName" to "Z Repo: AniKoto",

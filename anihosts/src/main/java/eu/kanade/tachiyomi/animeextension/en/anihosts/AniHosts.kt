@@ -323,6 +323,16 @@ class AniHosts : AnimeHttpSource() {
             return listOf(Video(masterUrl, "$serverLabel - Auto", masterUrl, headers = playHeaders, subtitleTracks = tracks))
         }
 
+        // If the master playlist uses separate audio renditions (#EXT-X-MEDIA:TYPE=AUDIO),
+        // we must pass the master playlist so the player loads both video and audio!
+        if (playlistText.contains("#EXT-X-MEDIA:TYPE=AUDIO")) {
+            val maxH = Regex("""RESOLUTION=\d+x(\d+)""").findAll(playlistText)
+                .mapNotNull { it.groupValues[1].toIntOrNull() }
+                .maxOrNull()
+            val qLabel = if (maxH != null && maxH > 0) "${maxH}p" else "Auto"
+            return listOf(Video(masterUrl, "$serverLabel - $qLabel", masterUrl, headers = playHeaders, subtitleTracks = tracks))
+        }
+
         val baseHttp = masterUrl.toHttpUrl()
         val lines = playlistText.lines()
         val bestByHeight = mutableMapOf<Int, M3u8Variant>()
