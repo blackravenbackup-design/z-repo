@@ -33,7 +33,7 @@ jobs:
         run: |
           rm -rf repo-output
           mkdir -p repo-output/apk repo-output/icon
-          cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v14.apk
+          cp anipm/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anipm-beta-v15.apk
           cp reanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.reanime-beta-v14.apk
           cp anikoto/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.anikoto-beta-v14.apk
           cp justanime/build/outputs/apk/debug/*.apk repo-output/apk/zrepo-en.justanime-beta-v17.apk
@@ -43,7 +43,7 @@ jobs:
           cp justanime/src/main/res/mipmap-xxxhdpi/ic_launcher.png repo-output/icon/eu.kanade.tachiyomi.animeextension.en.justanime.png
           cat << 'EOF' > repo-output/index.min.json
           [
-            {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v14.apk","lang":"en","code":14,"version":"1.0-beta.14","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
+            {"name":"Z Repo: AniPM","pkg":"eu.kanade.tachiyomi.animeextension.en.anipm","apk":"zrepo-en.anipm-beta-v15.apk","lang":"en","code":15,"version":"1.0-beta.15","nsfw":0,"sources":[{"name":"AniPM","lang":"en","id":"anipm","baseUrl":"https://anipm.pk"}]},
             {"name":"Z Repo: ReAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.reanime","apk":"zrepo-en.reanime-beta-v14.apk","lang":"en","code":14,"version":"1.0-beta.14","nsfw":0,"sources":[{"name":"ReAnime","lang":"en","id":"reanime","baseUrl":"https://reanime.cz"}]},
             {"name":"Z Repo: AniKoto","pkg":"eu.kanade.tachiyomi.animeextension.en.anikoto","apk":"zrepo-en.anikoto-beta-v14.apk","lang":"en","code":14,"version":"1.0-beta.14","nsfw":0,"sources":[{"name":"AniKoto","lang":"en","id":"anikoto","baseUrl":"https://anikototv.bz"}]},
             {"name":"Z Repo: JustAnime","pkg":"eu.kanade.tachiyomi.animeextension.en.justanime","apk":"zrepo-en.justanime-beta-v17.apk","lang":"en","code":17,"version":"1.0-beta.17","nsfw":0,"sources":[{"name":"JustAnime","lang":"en","id":"justanime","baseUrl":"https://justanime.to"}]}

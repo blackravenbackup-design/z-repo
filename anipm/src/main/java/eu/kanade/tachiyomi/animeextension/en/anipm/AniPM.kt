@@ -382,6 +382,22 @@ class AniPM : AnimeHttpSource() {
             )
         }
 
+        if (playlistText.contains("#EXT-X-MEDIA:TYPE=AUDIO")) {
+            val maxH = Regex("""RESOLUTION=\d+x(\d+)""").findAll(playlistText)
+                .mapNotNull { it.groupValues[1].toIntOrNull() }
+                .maxOrNull()
+            val qLabel = if (maxH != null && maxH > 0) "${maxH}p" else "Auto"
+            return listOf(
+                Video(
+                    url = masterUrl,
+                    quality = "$serverLabel - $qLabel",
+                    videoUrl = masterUrl,
+                    headers = videoHeaders,
+                    subtitleTracks = tracks,
+                ),
+            )
+        }
+
         val baseHttp = masterUrl.toHttpUrl()
         val lines = playlistText.lines()
         val bestByHeight = mutableMapOf<Int, M3u8Variant>()
