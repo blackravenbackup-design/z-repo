@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.GET
@@ -24,12 +25,17 @@ import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 class ReAnime : AnimeHttpSource() {
 
@@ -216,20 +222,47 @@ class ReAnime : AnimeHttpSource() {
         }.distinct()
 
         val flixBase = "https://flixcloud.cc"
-        val flixHeaders = Headers.Builder()
-            .add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+        val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        val streamHeaders = Headers.Builder()
+            .add("User-Agent", userAgent)
+            .add("Origin", flixBase)
             .add("Referer", "$flixBase/")
             .build()
 
-        val futures = embeds.map { (embedId, variant) ->
-            CompletableFuture.supplyAsync({
-                resolveFlix(embedId, variant, flixBase, flixHeaders)
-            }, videoPool)
+        // Group by embedId so v=2 acts as fallback for v=1 without duplicate Sub & Dub entries.
+        val grouped = embeds.groupBy({ it.first }, { it.second })
+        val futures = mutableListOf<CompletableFuture<Video?>>()
+
+        for ((embedId, variants) in grouped) {
+            val hasHardsub = 3 in variants
+            val subDubVariants = variants.filter { it != 3 }.sorted()
+            if (subDubVariants.isNotEmpty()) {
+                futures.add(
+                    CompletableFuture.supplyAsync({
+                        for (v in subDubVariants) {
+                            val resolved = runCatching {
+                                resolveFlix(embedId, v, flixBase, userAgent, streamHeaders)
+                            }.getOrNull()
+                            if (resolved != null) return@supplyAsync resolved
+                        }
+                        null
+                    }, videoPool),
+                )
+            }
+            if (hasHardsub) {
+                futures.add(
+                    CompletableFuture.supplyAsync({
+                        runCatching {
+                            resolveFlix(embedId, 3, flixBase, userAgent, streamHeaders)
+                        }.getOrNull()
+                    }, videoPool),
+                )
+            }
         }
 
         val videos = mutableListOf<Video>()
         for (f in futures) {
-            runCatching { f.get(15, TimeUnit.SECONDS)?.let { videos.add(it) } }
+            runCatching { f.get(20, TimeUnit.SECONDS)?.let { videos.add(it) } }
         }
         return videos
     }
@@ -238,45 +271,157 @@ class ReAnime : AnimeHttpSource() {
         embedId: String,
         variant: Int,
         flixBase: String,
-        flixHeaders: Headers,
+        userAgent: String,
+        streamHeaders: Headers,
     ): Video? {
-        val pageJson = runCatching {
-            fastClient.newCall(GET("$flixBase/d/$embedId/__data.json?v=$variant", flixHeaders)).execute().use { res ->
-                if (res.isSuccessful) res.body?.string().orEmpty() else null
-            }
-        }.getOrNull() ?: return null
+        val embedHeaders = Headers.Builder()
+            .add("User-Agent", userAgent)
+            .add("Referer", "$baseUrl/")
+            .add("Origin", baseUrl)
+            .build()
 
-        val root = runCatching { json.parseToJsonElement(pageJson).jsonObject }.getOrNull() ?: return null
+        val pageJson = fastClient.newCall(
+            GET("$flixBase/e/$embedId/__data.json?v=$variant", embedHeaders),
+        ).execute().use { res ->
+            if (res.isSuccessful) res.body?.string().orEmpty() else null
+        } ?: return null
+
+        val root = json.parseToJsonElement(pageJson).jsonObject
         val nodes = root["nodes"]?.jsonArray ?: return null
-        val data = nodes.getOrNull(1)?.jsonObject?.get("data")?.jsonArray ?: return null
+        val dataNode = nodes.lastOrNull { el ->
+            (el as? JsonObject)?.get("type")?.jsonPrimitive?.contentOrNull == "data"
+        }?.jsonObject ?: return null
+        val data = dataNode["data"]?.jsonArray ?: return null
         val slots = data.getOrNull(0)?.jsonObject ?: return null
 
         fun slot(obj: JsonObject, key: String): JsonElement? {
-            val idx = obj[key]?.jsonPrimitive?.intOrNull ?: return null
-            return data.getOrNull(idx)
+            val idx = (obj[key] as? JsonPrimitive)?.intOrNull ?: return null
+            if (idx < 0 || idx >= data.size) return null
+            return data[idx]
         }
 
-        val videoSlots = slot(slots, "video")?.jsonObject ?: return null
-        val downloadSlots = slot(slots, "download")?.jsonObject ?: return null
-        val fileId = slot(videoSlots, "fileId")?.jsonPrimitive?.contentOrNull ?: return null
-        val base = slot(downloadSlots, "base")?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://") } ?: flixBase
-        val token = slot(downloadSlots, "token")?.jsonPrimitive?.contentOrNull ?: return null
-        val disabled = slot(downloadSlots, "disabled")?.jsonPrimitive?.booleanOrNull == true
-        if (disabled) return null
+        val seed = slot(slots, "obfuscation_seed")?.jsonPrimitive?.contentOrNull ?: return null
+        val wPayloadB64 = slot(slots, "w_payload")?.jsonPrimitive?.contentOrNull ?: return null
+        val obfData = slot(slots, "obfuscated_crypto_data")?.jsonObject ?: return null
 
-        val resolution = slot(videoSlots, "resolution")?.jsonPrimitive?.contentOrNull.orEmpty()
-        val size = slot(videoSlots, "sizeHuman")?.jsonPrimitive?.contentOrNull
-        val typeLabel = if (variant == 3) "Hardsub" else "Sub & Dub"
-        val resPart = Regex("""(\d{3,4}p)""").find(resolution)?.groupValues?.getOrNull(1) ?: "HD"
-        val sizePart = size?.let { " ($it)" } ?: ""
+        // Derive obfuscated field names from seed (matches player Yr(seed)).
+        var eHash = seed
+        repeat(3) { i -> eHash = sha256Hex(eHash + i) }
+        var rHash = eHash
+        repeat(3) { i -> rHash = sha256Hex(rHash + i) }
 
-        val streamUrl = "$base/download/$fileId?token=$token"
-        return Video(
-            url = streamUrl,
-            quality = "ReAnime - $typeLabel $resPart$sizePart",
-            videoUrl = streamUrl,
-            headers = flixHeaders,
+        val keyField = "kf_${eHash.substring(8, 16)}"
+        val ivField = "ivf_${eHash.substring(16, 24)}"
+        val containerName = "cd_${eHash.substring(24, 32)}"
+        val arrayName = "ad_${eHash.substring(32, 40)}"
+        val objectName = "od_${eHash.substring(40, 48)}"
+        val tokenField = "${eHash.substring(48, 64)}_${eHash.substring(56, 64)}"
+        val keyFrag2Field = "${rHash.substring(0, 16)}_${rHash.substring(16, 24)}"
+
+        val container = slot(obfData, containerName)?.jsonObject ?: return null
+        val array = slot(container, arrayName)?.jsonArray ?: return null
+        val firstItem = (array.firstOrNull() as? JsonPrimitive)?.intOrNull?.let { data.getOrNull(it) }?.jsonObject
+            ?: return null
+        val obfObj = slot(firstItem, objectName)?.jsonObject ?: return null
+
+        val frag1B64 = slot(obfObj, keyField)?.jsonPrimitive?.contentOrNull ?: return null
+        val ivB64 = slot(obfObj, ivField)?.jsonPrimitive?.contentOrNull ?: return null
+        val frag2B64 = slot(slots, keyFrag2Field)?.jsonPrimitive?.contentOrNull ?: return null
+        val token = slot(slots, tokenField)?.jsonPrimitive?.contentOrNull ?: return null
+
+        val tokenHeaders = Headers.Builder()
+            .add("User-Agent", userAgent)
+            .add("Referer", "$flixBase/e/$embedId?v=$variant")
+            .build()
+
+        val m3u8Json = fastClient.newCall(
+            GET("$flixBase/api/m3u8/$token", tokenHeaders),
+        ).execute().use { res ->
+            if (res.isSuccessful) res.body?.string().orEmpty() else null
+        } ?: return null
+
+        val m3u8Obj = json.parseToJsonElement(m3u8Json).jsonObject
+        val vidKey = sha256Hex("${token}vid").substring(0, 10)
+        val keyKey = sha256Hex("${token}key").substring(0, 10)
+        val encVidB64 = m3u8Obj[vidKey]?.jsonPrimitive?.contentOrNull ?: return null
+        val frag3B64 = m3u8Obj[keyKey]?.jsonPrimitive?.contentOrNull ?: return null
+
+        val seedInt = seed.substring(0, 8).toLong(16).toInt()
+        val mixedResult = MiniWasm.run(
+            wasmBytes = decodeBase64(wPayloadB64),
+            frag1 = decodeBase64(frag1B64),
+            frag2 = decodeBase64(frag2B64),
+            frag3 = decodeBase64(frag3B64),
+            seed = seedInt,
         )
+
+        val seedBytes = seed.toByteArray(Charsets.UTF_8)
+        val derived = pbkdf2HmacSha256(mixedResult.mixed, seedBytes, 1000, 32)
+        for (i in derived.indices) {
+            derived[i] = (derived[i].toInt() xor (seedBytes[i % seedBytes.size].toInt() and 0xFF)).toByte()
+        }
+        val aesKey = MessageDigest.getInstance("SHA-256").digest(derived)
+
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            SecretKeySpec(aesKey, "AES"),
+            IvParameterSpec(decodeBase64(ivB64)),
+        )
+        val masterUrl = String(cipher.doFinal(decodeBase64(encVidB64)), Charsets.UTF_8).trim()
+        if (!masterUrl.startsWith("https://")) return null
+
+        val proxyUrl = M3u8Proxy.register(masterUrl, mixedResult.playlistKey, streamHeaders)
+
+        val tracks = parseSubtitles(data, slots)
+        val audioType = slot(slots, "audio_type")?.jsonPrimitive?.contentOrNull.orEmpty()
+        val titleHint = slot(slots, "video_title")?.jsonPrimitive?.contentOrNull.orEmpty()
+        val resPart = Regex("""(\d{3,4}p)""").find(titleHint)?.groupValues?.getOrNull(1) ?: "HD"
+        val typeLabel = when {
+            variant == 3 -> "Hardsub"
+            audioType.equals("dual", ignoreCase = true) -> "Sub & Dub"
+            else -> "Sub"
+        }
+
+        return Video(
+            url = proxyUrl,
+            quality = "ReAnime - $typeLabel $resPart (Multi-Quality)",
+            videoUrl = proxyUrl,
+            headers = streamHeaders,
+            subtitleTracks = tracks,
+        )
+    }
+
+    private fun parseSubtitles(data: JsonArray, slots: JsonObject): List<Track> {
+        val subsIdx = slots["subtitles"]?.jsonPrimitive?.intOrNull ?: return emptyList()
+        val subsArr = data.getOrNull(subsIdx) as? JsonArray ?: return emptyList()
+
+        data class SubItem(val track: Track, val isDefault: Boolean, val isEnglish: Boolean)
+
+        fun resolveStr(obj: JsonObject, key: String): String? {
+            val idx = (obj[key] as? JsonPrimitive)?.intOrNull ?: return null
+            if (idx < 0 || idx >= data.size) return null
+            return (data[idx] as? JsonPrimitive)?.contentOrNull
+        }
+
+        fun resolveBool(obj: JsonObject, key: String): Boolean {
+            val idx = (obj[key] as? JsonPrimitive)?.intOrNull ?: return false
+            if (idx < 0 || idx >= data.size) return false
+            return (data[idx] as? JsonPrimitive)?.booleanOrNull == true
+        }
+
+        return subsArr.mapNotNull { el ->
+            val idx = (el as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+            val obj = data.getOrNull(idx) as? JsonObject ?: return@mapNotNull null
+            val url = resolveStr(obj, "url")?.takeIf { it.startsWith("http") } ?: return@mapNotNull null
+            val label = resolveStr(obj, "language")?.takeIf { it.isNotBlank() } ?: "Subtitle"
+            val isDefault = resolveBool(obj, "default")
+            val isEnglish = label.contains("english", ignoreCase = true)
+            SubItem(Track(url, label), isDefault, isEnglish)
+        }.sortedWith(
+            compareByDescending<SubItem> { it.isDefault }
+                .thenByDescending { it.isEnglish },
+        ).map { it.track }
     }
 
     // ============================== Filters ===============================
@@ -310,6 +455,93 @@ class ReAnime : AnimeHttpSource() {
         return runCatching {
             dateFormat.parse(raw.substringBefore("T").take(10))?.time ?: 0L
         }.getOrDefault(0L)
+    }
+
+    private fun sha256Hex(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        val hex = CharArray(digest.size * 2)
+        val chars = "0123456789abcdef"
+        for (i in digest.indices) {
+            val v = digest[i].toInt() and 0xFF
+            hex[i * 2] = chars[v ushr 4]
+            hex[i * 2 + 1] = chars[v and 0x0F]
+        }
+        return String(hex)
+    }
+
+    /**
+     * Pure-byte PBKDF2-HMAC-SHA256 avoiding PBEKeySpec CharArray UTF-8 mangling
+     * on raw binary keys and working on Android API 21+.
+     */
+    private fun pbkdf2HmacSha256(
+        password: ByteArray,
+        salt: ByteArray,
+        iterations: Int,
+        keyLength: Int,
+    ): ByteArray {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(password, "HmacSHA256"))
+        val hashLen = mac.macLength
+        val blocks = (keyLength + hashLen - 1) / hashLen
+        val out = ByteArray(blocks * hashLen)
+        val blockIdx = ByteArray(4)
+
+        for (b in 1..blocks) {
+            blockIdx[0] = (b ushr 24).toByte()
+            blockIdx[1] = (b ushr 16).toByte()
+            blockIdx[2] = (b ushr 8).toByte()
+            blockIdx[3] = b.toByte()
+
+            mac.reset()
+            mac.update(salt)
+            mac.update(blockIdx)
+            var u = mac.doFinal()
+            val t = u.copyOf()
+
+            for (i in 1 until iterations) {
+                mac.reset()
+                u = mac.doFinal(u)
+                for (j in t.indices) {
+                    t[j] = (t[j].toInt() xor u[j].toInt()).toByte()
+                }
+            }
+            System.arraycopy(t, 0, out, (b - 1) * hashLen, hashLen)
+        }
+        return out.copyOf(keyLength)
+    }
+
+    companion object {
+        private val B64_TABLE = IntArray(128) { -1 }.apply {
+            for (c in 'A'..'Z') this[c.code] = c - 'A'
+            for (c in 'a'..'z') this[c.code] = c - 'a' + 26
+            for (c in '0'..'9') this[c.code] = c - '0' + 52
+            this['+'.code] = 62
+            this['/'.code] = 63
+            this['-'.code] = 62
+            this['_'.code] = 63
+        }
+
+        internal fun decodeBase64(input: String): ByteArray {
+            val clean = input.trim()
+            val out = ByteArray((clean.length * 3) / 4 + 3)
+            var outPos = 0
+            var buf = 0
+            var bits = 0
+            for (ch in clean) {
+                val code = ch.code
+                if (code >= 128) continue
+                if (ch == '=') break
+                val v = B64_TABLE[code]
+                if (v < 0) continue
+                buf = (buf shl 6) or v
+                bits += 6
+                if (bits >= 8) {
+                    bits -= 8
+                    out[outPos++] = ((buf ushr bits) and 0xFF).toByte()
+                }
+            }
+            return out.copyOf(outPos)
+        }
     }
 
     @Serializable
