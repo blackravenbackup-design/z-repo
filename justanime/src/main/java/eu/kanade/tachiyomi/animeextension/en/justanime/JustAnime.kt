@@ -343,8 +343,14 @@ class JustAnime : AnimeHttpSource() {
         val subs = runCatching { section["subtitles"]?.jsonArray }.getOrNull() ?: return emptyList()
         return subs.mapNotNull { el ->
             val obj = el.jsonObject
-            val file = obj["file"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("http") } ?: return@mapNotNull null
-            val label = obj["label"]?.jsonPrimitive?.contentOrNull ?: "English"
+            val kind = (obj["kind"] as? JsonPrimitive)?.contentOrNull?.lowercase().orEmpty()
+            if (kind == "thumbnails" || kind == "thumbnail") return@mapNotNull null
+            val file = (obj["file"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.startsWith("http") }
+                ?: return@mapNotNull null
+            val label = (obj["label"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: "English"
+            if (label.equals("thumbnails", ignoreCase = true) || file.contains("/thumbnails", ignoreCase = true)) {
+                return@mapNotNull null
+            }
             Track(file, label)
         }
     }
